@@ -25,6 +25,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-grpc",
     "opentelemetry-semantic-conventions-ai",
     "dependency-injector>=4.48.2",
+    "duckduckgo-search>=8.1.1",
 ]
 
 [project.scripts]
