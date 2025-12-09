@@ -68,6 +68,9 @@ param projectDisplayName string = 'Event Planning Agents'
 @description('The name of the Bing Grounding resource.')
 param bingGroundingName string = 'bing'
 
+@description('Enable Bing Grounding (requires subscription eligibility for G1 SKU). Default is false.')
+param enableBingGrounding bool = false
+
 // Model deployment parameters
 @description('The name of the primary OpenAI model to deploy (AZURE_AI_MODEL_DEPLOYMENT_NAME)')
 param modelName string = 'gpt-5-mini'
@@ -129,6 +132,7 @@ module aiFoundry './app/ai-foundry.bicep' = {
     webSearchModelVersion: webSearchModelVersion
     webSearchModelCapacity: webSearchModelCapacity
     bingAccountName: '${bingGroundingName}${resourceToken}'
+    enableBingGrounding: enableBingGrounding
     location: location
     tags: tags
   }

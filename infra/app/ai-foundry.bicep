@@ -20,9 +20,12 @@ param webSearchModelCapacity int = 1000  // 1M TPM (1000 units = 1,000,000 token
 // Bing grounding parameters
 param bingAccountName string
 
-// Deploy Bing Grounding resource
+// Flag to enable/disable Bing Grounding (requires G1 SKU eligibility)
+param enableBingGrounding bool = false
+
+// Deploy Bing Grounding resource (conditional - requires subscription eligibility for G1 SKU)
 #disable-next-line BCP081
-resource bingAccount 'Microsoft.Bing/accounts@2025-05-01-preview' = {
+resource bingAccount 'Microsoft.Bing/accounts@2025-05-01-preview' = if (enableBingGrounding) {
   name: bingAccountName
   location: 'global'
   kind: 'Bing.Grounding'
@@ -70,25 +73,27 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-09-01' = {
     description: projectDescription
     displayName: projectDisplayName
   }
+}
 
-  // Create project connection to Bing grounding
-  resource bingGroundingConnection 'connections' = {
-    name: replace(bingAccountName, '-', '')
-    properties: {
-      authType: 'ApiKey'
-      target: bingAccount.properties.endpoint
-      category: 'GroundingWithBingSearch'
-      metadata: {
-        type: 'bing_grounding'
-        ApiType: 'Azure'
-        ResourceId: bingAccount.id
-        location: bingAccount.location
-      }
-      credentials: {
-        key: bingAccount.listKeys().key1
-      }
-      isSharedToAll: false
+// Create project connection to Bing grounding (conditional)
+#disable-next-line BCP081
+resource bingGroundingConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-09-01' = if (enableBingGrounding) {
+  parent: project
+  name: replace(bingAccountName, '-', '')
+  properties: {
+    authType: 'ApiKey'
+    target: bingAccount.properties.endpoint
+    category: 'GroundingWithBingSearch'
+    metadata: {
+      type: 'bing_grounding'
+      ApiType: 'Azure'
+      ResourceId: bingAccount.id
+      location: bingAccount.location
     }
+    credentials: {
+      key: bingAccount.listKeys().key1
+    }
+    isSharedToAll: false
   }
 }
 
@@ -138,6 +143,6 @@ output accountId string = account.id
 output projectId string = project.id
 output modelDeploymentName string = modelDeployment.name
 output webSearchModelDeploymentName string = webSearchModelDeployment.name
-output bingConnectionName string = project::bingGroundingConnection.name
-output bingConnectionId string = '${project.id}/connections/${project::bingGroundingConnection.name}'
-output bingAccountName string = bingAccount.name
+output bingConnectionName string = enableBingGrounding ? bingGroundingConnection.name : ''
+output bingConnectionId string = enableBingGrounding ? '${project.id}/connections/${bingGroundingConnection.name}' : ''
+output bingAccountName string = enableBingGrounding ? bingAccount.name : ''
